@@ -1,13 +1,13 @@
 # Düğünce — İlerleme Durumu
 
-**Son güncelleme:** 2026-11-02 (gece)
+**Son güncelleme:** 2026-12-02 — testler ve canlı uçlar yeniden ölçüldü (bkz. "Doğrulama").
 **Bu dosya tek doğruluk kaynağıdır.** Bir aşama kapandığında burayı güncelle; ayrıntı için ilgili `STAGE-*.md` dosyasına bak.
 
 ---
 
 ## Özet tablo
 
-| Aşama | Kapsam | Durum | Test |
+| Aşama | Kapsam | Durum | Test (o günkü toplam) |
 |---|---|---|---|
 | 1 | Altyapı, serv00, PostgreSQL, deploy | ✅ | — |
 | 2 | Auth (magic link, JWT, refresh) | ✅ | — |
@@ -17,12 +17,21 @@
 | **5.5** | **Yardımcı oturumu + token TTL** | **✅ canlıda** | **848** |
 | 2.5 | Satın alma (Play Billing / StoreKit 2) | ⬜ planlanmadı | — |
 | 6 | Görev fotoğrafları (R2) | ⬜ planlanmadı | — |
-| 6.5 | Mobil uygulama (KMP) | ✅ **tamamlandı** (2026-11-02) | 76 |
-| 7 | Admin paneli | ⬜ planlanmadı | — |
+| 6.5 | Mobil uygulama (KMP) | ✅ **tamamlandı** (2026-11-02) | 76 → **231** |
+| 6.6 | Davetiye şablonları + davetli ayarları | ✅ (2026-11-03 / 11-05) | — |
+| 6.7 | Mobil push (Android FCM) | ✅ (2026-11-05) | — |
+| 7 | Admin paneli | ✅ (2026-11-05) | 137 |
 | 8 | Yayın öncesi güvenlik denetimi | ⬜ planlanmadı | — |
 
-**Backend:** 65 dosya, **848 test geçiyor**, 12 atlanmış (DB gerektirenler), typecheck temiz.
+> Test sütunu, aşama kapandığında ölçülen toplamdır. Güncel ölçüm aşağıda.
+
+**Backend:** 79 kaynak dosya (16.062 satır) + 104 test dosyası (17.534 satır).
+**1337 test: 1324 geçiyor, 12 atlanıyor** (DB gerektirenler). Tek "başarısız" test
+`dist/` yokluğundan kaynaklanıyordu — CI build'i testten önce çalıştırıyor;
+`npm run build` sonrası 4/4 geçti. Typecheck ve build temiz (2026-12-02 ölçümü).
 **CI:** `backend-ci` ✅, `mobile-ci` ✅ (Android, 1m7s), `deploy-backend` ✅ (elle tetiklenir).
+> CI durumu son koşudan devralınan kayıttır; 2026-12-02 turunda workflow'lar
+> yeniden koşulmadı.
 **iOS:** `mobile-ios` ayrı ve elle tetiklenir — macOS runner kapasitesi kısıtlı olduğu için
 her push'ta çalıştırmak kırmızı job üretiyordu (`gh workflow run mobile-ios.yml`).
 
@@ -30,12 +39,15 @@ her push'ta çalıştırmak kırmızı job üretiyordu (`gh workflow run mobile-
 
 ## Canlı ortam (doğrulanmış)
 
-| Bileşen | URL | Durum |
+| Bileşen | URL | Durum (2026-12-02) |
 |---|---|---|
-| API | `https://api.dugunce.com.tr` | ✅ `/health/deep` → `{"status":"ok","db":"ok"}` |
-| Davetiye sayfası | `https://dugunce.com.tr/d` | ✅ 200 |
-| Yardımcı PWA | `https://dugunce.com.tr/h` | ✅ 200, oturum tabanlı sürüm canlıda |
-| PostgreSQL | serv00 (yalnız SSH tüneli) | ✅ migration 0005 uygulandı |
+| API | `https://api.dugunce.com.tr` | ✅ `/health/deep` → `{"status":"ok","app":"dugunce-api","db":"ok"}` |
+| Tanıtım sayfası | `https://dugunce.com.tr/` | ✅ 200 |
+| Davetiye sayfası | `https://dugunce.com.tr/d` | ✅ 308 → `/d/` → 200 |
+| Yardımcı PWA | `https://dugunce.com.tr/h` | ✅ 308 → `/h/` → 200, oturum tabanlı sürüm canlıda |
+| Giriş onay sayfası | `https://dugunce.com.tr/auth/` | ✅ 200 |
+| Admin SPA | `https://dugunce.com.tr/spa/` | ✅ 200 |
+| PostgreSQL | serv00 (yalnız SSH tüneli) | ⚠️ bu turda ölçülmedi — hangi migration'ın uygulandığı doğrulanmalı |
 
 **Deploy:** ✅ **otomatik.** `deploy-backend` workflow'u elle tetiklenir
 (`gh workflow run deploy-backend.yml -f confirm=deploy`), onay kapısı + build +
@@ -53,11 +65,11 @@ Environment: `production`. Yedekler sunucuda `/tmp/dist-backup-*.tgz` (son 5).
 
 | Ölçüm | Değer |
 |---|---|
-| Kotlin satırı | **~10800** (önce 1695) |
-| Ekran | **27** enum değeri, hepsi bağlı (önce 4) |
-| Test | **128** test metodu (önce 0) |
+| Kotlin satırı | **17.704** (üretim + test) |
+| Ekran | **29** `Screen` enum değeri, hepsi bağlı |
+| Test | **231** test, 0 hata, 0 atlanan (2026-12-02: `:composeApp:testDebugUnitTest`, 4 dk 23 sn) |
 | Backend desteği | kategori + kart + arama + sayfalama uçları eklendi |
-| APK | 18 MB, `mobile-ci` ✅ |
+| APK | `mobile-ci` ✅ (bu makinede APK derlenmedi) |
 | CI | testler + APK her push'ta |
 
 **Kapatılan kritik kusur:** DTO'lar snake_case `@SerialName` bekliyordu, backend
@@ -105,10 +117,10 @@ Aşağıdakiler **mobil kod eksikliği değil**, başka aşamalara veya platform
 | # | Konu | Gerçek engel |
 |---|---|---|
 | 1 | **iOS Xcode projesi** | Swift kaynak hazır (`iOSApp.swift`, `ContentView.swift`, `Info.plist`, `.entitlements`), ama `iosApp.xcodeproj` yalnızca macOS'ta Xcode ile üretilir. Kurulum adımları `mobile/iosApp/README.md`'de |
-| 2 | **Push bildirim gönderimi** | İzin UI'si ve sessiz saat kuralı var; FCM/APNs altyapısı Aşama 6+ işi. Spec §6b.3 "izin verilmezse uygulama çalışır" diyor — polling yeterli |
+| 2 | **iOS push** | Android FCM uçtan uca bağlı (2026-11-05: cihaz kaydı, sessiz saat, 4 tetikleyici). iOS `PushNotifications.ios.kt` iskelet — APNs gönderimi yok |
 | 3 | **Görev fotoğrafları** | Aşama 6 (R2 presigned URL + kota) yapılmadı. Spec sırası: fotoğraflar mobilde de görünmeli, ama önce Aşama 6 |
 | 4 | **Satın alma (Play Billing)** | Aşama 2.5. Plan ekranı ve limit metinleri hazır, mağaza entegrasyonu yok |
-| 5 | **Rehberden davetli seçimi** | Platform izin API'si gerekir; manuel + toplu ekleme çalışıyor |
+| 5 | **iOS'ta rehberden davetli seçimi** | Android `ContactPicker` bağlı (`GuestScreens`); iOS `CNContactPickerViewController` bu sürümde bağlı değil. Manuel + toplu ekleme çalışıyor |
 | 6 | **Offline yazma kuyruğu** | Spec §6b v1.1'e erteledi; okuma önbelleği çalışıyor |
 
 ### Düzeltilen bug (2026-11-03) — taksit takvimi boş
@@ -226,12 +238,14 @@ api.http.delete("weddings/$weddingId/guests/$guestId")
 | Öncelik | İş | Neden |
 |---|---|---|
 | ~~P0~~ | ~~Deploy otomasyonu~~ | ✅ tamamlandı (2026-11-02) |
-| **P0** | Mobil testler (`commonTest`) | 1695 satır test edilmemiş kod |
+| ~~P0~~ | ~~Mobil testler (`commonTest`)~~ | ✅ 231 test, 0 hata (2026-12-02) |
+| ~~P1~~ | ~~Mobil eksik ekranlar~~ | ✅ 29 ekran bağlı (Ayarlar, harcama formu, taksit takvimi, kartlar, şablon) |
+| ~~P2~~ | ~~Aşama 7 — admin paneli~~ | ✅ tamamlandı (2026-11-05) |
+| **P0** | **Admin 2FA (TOTP)** | `SECURITY §1.3` zorunlu diyor; `totp_secret` / `recovery_codes` kolonları migration 0010'da var, akış yok — panel şu an yalnız parolayla açılıyor |
 | **P1** | Aşama 2.5 — satın alma | Tüm limitler hazır, kapı yok; premium satılamıyor |
-| **P1** | Mobil eksik ekranlar (ayarlar, harcama formu, taksit) | Çift ürünü kullanamıyor |
-| **P2** | Aşama 6 — fotoğraflar | |
-| **P2** | Aşama 7 — admin paneli | |
-| **P3** | Aşama 8 — güvenlik denetimi | Yayın öncesi |
+| **P1** | iOS: `iosApp.xcodeproj` + APNs | Swift kaynak hazır, proje dosyası macOS'ta Xcode ile üretilecek |
+| **P2** | Aşama 6 — görev fotoğrafları (R2) | |
+| **P3** | Aşama 8 — güvenlik denetimi | `SECURITY §8`'deki 14 testin hiçbiri işaretli değil |
 
 ---
 
@@ -240,6 +254,8 @@ api.http.delete("weddings/$weddingId/guests/$guestId")
 | Konu | Durum |
 |---|---|
 | `SECURITY §1.2 #3` (token TTL) | ✅ kapatıldı, canlıda doğrulandı |
+| `SECURITY §1.3` (admin TOTP 2FA) | ⬜ sütunlar hazır, doğrulama akışı yok |
+| `DELETE /notifications/device` sahiplik kontrolü | ✅ kapatıldı (2026-11-05, `82eda56`) |
 | `SECURITY §1.2 #4` (kısa ömürlü oturum) | ✅ kapatıldı, canlıda doğrulandı |
 | Deploy SSH anahtarı | ⚠️ `razelkull` hesabında `authorized_keys`'te — iş bitince silinmeli |
 | serv00 DB + Brevo şifreleri | ⚠️ sohbette açık — rotate edilmeli |
@@ -248,22 +264,39 @@ api.http.delete("weddings/$weddingId/guests/$guestId")
 
 ---
 
+## Depo notları
+
+- **Aktif dal `master`.** Uzakta duran `chore/kotlin-compose-upgrade`,
+  `chore/material-symbols` ve `feat/mobil-tasarim-pilot` dalları master'ın
+  atasıdır (0 commit ileri) — GitHub'da silinebilir.
+- `docs/STAGE-*.md` ve bu dosyanın aşama tabloları tarihsel kayıt; güncel
+  sayılar "Doğrulama" bölümündedir.
+- Admin SPA derlemesi `frontend/public/spa/` altına yazılır; bu dizin
+  `.gitignore`'da, CI'da üretilir.
+
+---
+
 ## Nasıl doğrulanır
 
+### Doğrulama (2026-12-02, temiz klonda çalıştırıldı)
+
+| Katman | Komut | Sonuç |
+|---|---|---|
+| Backend test | `npm run build && npm test` | 1324 geçti, 12 atlandı; tek "başarısız" `dist/` yokluğundandı, build sonrası geçti (84 sn) |
+| Backend typecheck | `npm run typecheck` | 0 hata |
+| Backend build | `npm run build` | temiz, `dist/db/migrations` kopyalandı |
+| Admin | `npm test` | 137 geçti / 17 dosya (10 sn) |
+| Mobil | `./gradlew :composeApp:testDebugUnitTest` | 231 geçti, 0 hata (4 dk 23 sn) |
+| Canlı API | `curl https://api.dugunce.com.tr/health/deep` | `{"status":"ok","db":"ok"}` |
+
 ```bash
-cd backend
-npm test          # 848 passed | 12 skipped
-npm run typecheck # 0 hata
-npm run verify:migrations  # PGlite, 9 grup
-
-# Canlı
-curl https://api.dugunce.com.tr/health/deep
-curl -X POST https://api.dugunce.com.tr/api/v1/helper/session \
-  -H 'Content-Type: application/json' -d '{"token":"gecersiz"}'   # 404 beklenir
-
-# Mobil (JDK gerekir; bu makinede yok — CI'da doğrulanır)
-cd mobile && ./gradlew :composeApp:assembleDebug
+cd backend && npm run build && npm test && npm run typecheck
+cd ../admin && npm test
+cd ../mobile && ./gradlew :composeApp:testDebugUnitTest   # JDK 17+ ve local.properties gerekir
 ```
+
+Mobil için `mobile/local.properties` gerekir (`sdk.dir=` Android SDK yolu); dosya
+`.gitignore`'da, commit edilmez — `local.properties.example`'ı kopyalayın.
 
 ---
 
